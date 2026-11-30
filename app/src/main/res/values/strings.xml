@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">TeleReport</string>
+    <string name="share_action_report_telegram">بلاغ مخالفة تيليجرام (TeleReport)</string>
+    <string name="process_text_report_telegram">إبلاغ عن رابط تيليجرام</string>
+    <string name="hero_title">درع البلاغات الذكي لتيليجرام</string>
+    <string name="hero_subtitle">إضافة متكاملة لتحليل الروابط المخالفة وتوجيه البلاغات الرسمية بضغطة واحدة</string>
+    <string name="nav_inspector">فاحص وبلاغ</string>
+    <string name="nav_tracker">سجل البلاغات</string>
+    <string name="nav_templates">القوالب</string>
+    <string name="nav_guide">قنوات البلاغ</string>
+    <string name="btn_sign_in_google">تسجيل الدخول عبر Google</string>
+    <string name="btn_paste_clipboard">لصق من الحافظة</string>
+    <string name="btn_generate_report">توليد وحفظ البلاغ</string>
+    <string name="btn_open_in_telegram">فتح في تيليجرام للإبلاغ</string>
+    <string name="btn_send_notoscam">مراسلة بوت @notoscam</string>
+    <string name="btn_send_email">إرسال بريد رسمي للإدارة</string>
+    <string name="btn_copy_statement">نسخ نص البلاغ الرسمي</string>
+</resources>

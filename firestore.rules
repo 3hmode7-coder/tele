@@ -1,0 +1,158 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitive Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidViolationCategory(cat) {
+      return cat is string && cat in [
+        'SCAM_FRAUD',
+        'IMPERSONATION',
+        'VIOLENCE_EXTREMISM',
+        'CHILD_SAFETY',
+        'PRIVACY_DOXXING',
+        'COPYRIGHT_DMCA',
+        'MALWARE_PHISHING',
+        'ILLEGAL_GOODS'
+      ];
+    }
+
+    function isValidLinkType(lt) {
+      return lt is string && lt in [
+        'PUBLIC_ENTITY',
+        'MESSAGE_POST',
+        'PRIVATE_INVITE',
+        'BOT'
+      ];
+    }
+
+    function isValidSeverity(sev) {
+      return sev is string && sev in ['CRITICAL', 'HIGH', 'MEDIUM'];
+    }
+
+    function isValidStatus(st) {
+      return st is string && st in ['DRAFT', 'SUBMITTED', 'RESOLVED'];
+    }
+
+    // Schema Validator for TelegramReport
+    function isValidTelegramReport(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+             data.targetUrl is string && data.targetUrl.size() >= 5 && data.targetUrl.size() <= 500 &&
+             data.entityHandle is string && data.entityHandle.size() >= 1 && data.entityHandle.size() <= 120 &&
+             isValidLinkType(data.linkType) &&
+             isValidViolationCategory(data.violationCategory) &&
+             isValidSeverity(data.severity) &&
+             isValidStatus(data.status) &&
+             data.evidenceNotes is string && data.evidenceNotes.size() <= 2000 &&
+             data.generatedStatement is string && data.generatedStatement.size() >= 10 && data.generatedStatement.size() <= 4000 &&
+             data.submissionChannels is string && data.submissionChannels.size() <= 200 &&
+             data.reportCount is int && data.reportCount >= 1 && data.reportCount <= 1000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // Schema Validator for CustomTemplate
+    function isValidCustomTemplate(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+             isValidViolationCategory(data.violationCategory) &&
+             data.bodyText is string && data.bodyText.size() >= 10 && data.bodyText.size() <= 3000 &&
+             data.targetEmail is string && data.targetEmail.size() >= 5 && data.targetEmail.size() <= 120 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // Per-User Reports Subcollection
+    match /users/{userId}/reports/{reportId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(reportId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(reportId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'targetUrl', 'entityHandle', 'linkType',
+                         'violationCategory', 'severity', 'status',
+                         'evidenceNotes', 'generatedStatement', 'submissionChannels',
+                         'reportCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'targetUrl', 'entityHandle', 'linkType',
+                         'violationCategory', 'severity', 'status',
+                         'evidenceNotes', 'generatedStatement', 'submissionChannels',
+                         'reportCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTelegramReport(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(reportId) &&
+                       isValidTelegramReport(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().targetUrl == existing().targetUrl &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'violationCategory', 'severity', 'status',
+                         'evidenceNotes', 'generatedStatement', 'submissionChannels',
+                         'reportCount', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(reportId);
+    }
+
+    // Per-User Custom Templates Subcollection
+    match /users/{userId}/templates/{templateId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(templateId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(templateId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'violationCategory',
+                         'bodyText', 'targetEmail', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'violationCategory',
+                         'bodyText', 'targetEmail', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCustomTemplate(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(templateId) &&
+                       isValidCustomTemplate(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'violationCategory', 'bodyText', 'targetEmail', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(templateId);
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "TeleReport",
+  "description": "أداة مساعدة للإبلاغ السريع والمنظم عن روابط وقنوات المحتوى المخالف في تيليجرام مع تتبع البلاغات وقوالب احترافية.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

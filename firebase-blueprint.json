@@ -1,0 +1,145 @@
+{
+  "entities": {
+    "TelegramReport": {
+      "title": "TelegramReport",
+      "description": "A recorded report against a violating Telegram link, channel, group, bot, or message.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The UID of the authenticated Google user who logged the report."
+        },
+        "targetUrl": {
+          "type": "string",
+          "description": "The normalized Telegram URL (e.g., https://t.me/channel/123)."
+        },
+        "entityHandle": {
+          "type": "string",
+          "description": "The extracted Telegram handle or invite hash."
+        },
+        "linkType": {
+          "type": "string",
+          "enum": ["PUBLIC_ENTITY", "MESSAGE_POST", "PRIVATE_INVITE", "BOT"],
+          "description": "The parsed structural category of the Telegram link."
+        },
+        "violationCategory": {
+          "type": "string",
+          "enum": ["SCAM_FRAUD", "IMPERSONATION", "VIOLENCE_EXTREMISM", "CHILD_SAFETY", "PRIVACY_DOXXING", "COPYRIGHT_DMCA", "MALWARE_PHISHING", "ILLEGAL_GOODS"],
+          "description": "The violation type according to Telegram Terms of Service."
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["CRITICAL", "HIGH", "MEDIUM"],
+          "description": "Urgency and severity level of the violation."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["DRAFT", "SUBMITTED", "RESOLVED"],
+          "description": "Current tracking status of the report."
+        },
+        "evidenceNotes": {
+          "type": "string",
+          "description": "Specific details, message timestamps, or context explaining the violation."
+        },
+        "generatedStatement": {
+          "type": "string",
+          "description": "The bilingual formal report text generated for Telegram abuse teams."
+        },
+        "submissionChannels": {
+          "type": "string",
+          "description": "Comma-separated channels used to dispatch the report (e.g., IN_APP,BOT,EMAIL)."
+        },
+        "reportCount": {
+          "type": "integer",
+          "description": "Number of times this link was reported or followed up by the user."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the report was first logged (clients submit FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the report was last updated (clients submit FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "targetUrl",
+        "entityHandle",
+        "linkType",
+        "violationCategory",
+        "severity",
+        "status",
+        "evidenceNotes",
+        "generatedStatement",
+        "submissionChannels",
+        "reportCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomTemplate": {
+      "title": "CustomTemplate",
+      "description": "A user-customized bilingual report statement template for quick reporting.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The UID of the authenticated Google user who owns the template."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short display title of the custom template."
+        },
+        "violationCategory": {
+          "type": "string",
+          "enum": ["SCAM_FRAUD", "IMPERSONATION", "VIOLENCE_EXTREMISM", "CHILD_SAFETY", "PRIVACY_DOXXING", "COPYRIGHT_DMCA", "MALWARE_PHISHING", "ILLEGAL_GOODS"],
+          "description": "Associated violation category."
+        },
+        "bodyText": {
+          "type": "string",
+          "description": "Formal template body text with optional placeholders like {URL} and {HANDLE}."
+        },
+        "targetEmail": {
+          "type": "string",
+          "description": "Recommended Telegram abuse email address for this template."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (clients submit FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated (clients submit FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "violationCategory",
+        "bodyText",
+        "targetEmail",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/reports/{reportId}": {
+      "schema": {
+        "$ref": "#/entities/TelegramReport"
+      },
+      "description": "Stores per-user Telegram violation reports, tracking statuses, and formal abuse statements."
+    },
+    "/users/{userId}/templates/{templateId}": {
+      "schema": {
+        "$ref": "#/entities/CustomTemplate"
+      },
+      "description": "Stores per-user custom reporting templates for rapid submission."
+    }
+  }
+}
